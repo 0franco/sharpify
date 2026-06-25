@@ -92,7 +92,14 @@ jobs:
             librsvg2-dev
 
       - run: npm ci
-      - run: npx tauri build --bundles deb,appimage
+      # linuxdeploy is itself an AppImage and needs FUSE to self-extract, which
+      # is unreliable on GitHub runners (fails fast with "failed to run
+      # linuxdeploy"). APPIMAGE_EXTRACT_AND_RUN bypasses FUSE; --verbose surfaces
+      # the real linuxdeploy output if bundling still fails.
+      - name: Build Tauri bundles
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: npx tauri build --verbose --bundles deb,appimage
 
       - name: Collect release artifacts
         env:
