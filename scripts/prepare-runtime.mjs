@@ -72,8 +72,22 @@ function pruneForeignNatives(dir) {
           continue;
         }
         for (const archDir of readdirSync(osPath, { withFileTypes: true })) {
-          if (archDir.isDirectory() && archDir.name !== process.arch) {
-            rmSync(join(osPath, archDir.name), { force: true, recursive: true });
+          if (!archDir.isDirectory()) {
+            continue;
+          }
+          const archPath = join(osPath, archDir.name);
+          if (archDir.name !== process.arch) {
+            rmSync(archPath, { force: true, recursive: true });
+            continue;
+          }
+          // GPU execution providers (CUDA/TensorRT) link against CUDA runtime
+          // libs that aren't present and that linuxdeploy can't resolve
+          // (e.g. libcublasLt.so.11). This is a CPU-only offline app, so drop
+          // them — the default CPU provider remains.
+          for (const file of readdirSync(archPath, { withFileTypes: true })) {
+            if (file.isFile() && /_providers_(cuda|tensorrt)/.test(file.name)) {
+              rmSync(join(archPath, file.name), { force: true });
+            }
           }
         }
       }
