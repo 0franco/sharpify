@@ -2,7 +2,8 @@ import { mkdir, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import process from "node:process";
 import sharp from "sharp";
-import { buildOutputPath, resolveOutputFormat, toSavedPercent, type BatchOptions } from "./core.js";
+import { buildOutputPath, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent, type BatchOptions } from "./core.js";
+import { imglyPublicPath } from "./imgly.js";
 
 interface BatchJobRequest {
   jobId: string;
@@ -42,17 +43,29 @@ function emit(event: ProgressEvent) {
   process.stdout.write(`${JSON.stringify(event)}\n`);
 }
 
+async function removeImageBackground(filePath: string): Promise<Buffer> {
+  const { removeBackground } = await import("@imgly/background-removal-node");
+  const blob = await removeBackground(filePath, { publicPath: imglyPublicPath() });
+  return Buffer.from(await blob.arrayBuffer());
+}
+
 async function processFile(filePath: string, options: BatchOptions, existingOutputs: Set<string>) {
-  const format = resolveOutputFormat(filePath, options.outputFormat);
+  const removeBg = options.removeBackground === true;
+  const format = resolveBgSafeFormat(resolveOutputFormat(filePath, options.outputFormat), removeBg);
   const outputPath = buildOutputPath(filePath, options.outputDirectory, options.filenameSuffix, format, existingOutputs);
 
   await mkdir(dirname(outputPath), { recursive: true });
 
   const inputStat = await stat(filePath);
   const startedAt = Date.now();
-  const source = sharp(filePath, { animated: false, failOn: "warning" });
+
+  // Background removal runs first and yields a PNG buffer with alpha; the rest of
+  // the pipeline (resize/metadata/format/quality) operates on that buffer.
+  const pipelineSource: string | Buffer = removeBg ? await removeImageBackground(filePath) : filePath;
+
+  const source = sharp(pipelineSource, { animated: false, failOn: "warning" });
   const metadata = await source.metadata();
-  let pipeline = sharp(filePath, { animated: false, failOn: "warning" });
+  let pipeline = sharp(pipelineSource, { animated: false, failOn: "warning" });
 
   if (options.resize?.width || options.resize?.height) {
     pipeline = pipeline.resize({

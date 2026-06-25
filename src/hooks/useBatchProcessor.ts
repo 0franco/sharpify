@@ -9,6 +9,7 @@ import {
   DEFAULT_QUALITY,
   DEFAULT_PNG_COMPRESSION,
   DEFAULT_SUFFIX,
+  DEFAULT_REMOVE_BACKGROUND,
 } from "../lib/constants";
 import type { AppInfo, BatchOptions, BatchProgressEvent, QueueFile } from "../types";
 
@@ -20,6 +21,7 @@ function createInitialOptions(): BatchOptions {
     metadata: "strip",
     filenameSuffix: DEFAULT_SUFFIX,
     outputDirectory: "",
+    removeBackground: DEFAULT_REMOVE_BACKGROUND,
   };
 }
 

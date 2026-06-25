@@ -9,6 +9,7 @@
     "test": "npm run build && node --test dist/core.test.js"
   },
   "dependencies": {
+    "@imgly/background-removal-node": "^1.4.5",
     "node-addon-api": "^8.3.1",
     "node-gyp": "^12.3.0",
     "sharp": "^0.34.0"

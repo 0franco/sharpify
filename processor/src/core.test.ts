@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildOutputPath, normalizeSuffix, resolveOutputFormat, toSavedPercent } from "./core.js";
+import { buildOutputPath, normalizeSuffix, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent } from "./core.js";
 
 test("resolveOutputFormat keeps explicit format", () => {
   assert.equal(resolveOutputFormat("/tmp/example.png", "webp"), "webp");
@@ -9,6 +9,21 @@ test("resolveOutputFormat keeps explicit format", () => {
 test("resolveOutputFormat infers extension", () => {
   assert.equal(resolveOutputFormat("/tmp/example.avif", "original"), "avif");
   assert.equal(resolveOutputFormat("/tmp/example.bmp", "original"), "jpeg");
+});
+
+test("resolveBgSafeFormat forces png for jpeg when removing background", () => {
+  assert.equal(resolveBgSafeFormat("jpeg", true), "png");
+});
+
+test("resolveBgSafeFormat leaves alpha-capable formats unchanged", () => {
+  assert.equal(resolveBgSafeFormat("png", true), "png");
+  assert.equal(resolveBgSafeFormat("webp", true), "webp");
+  assert.equal(resolveBgSafeFormat("avif", true), "avif");
+});
+
+test("resolveBgSafeFormat is a no-op when not removing background", () => {
+  assert.equal(resolveBgSafeFormat("jpeg", false), "jpeg");
+  assert.equal(resolveBgSafeFormat("png", false), "png");
 });
 
 test("normalizeSuffix falls back when blank", () => {

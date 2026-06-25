@@ -14,6 +14,7 @@ export interface BatchOptions {
   metadata: "keep" | "strip";
   filenameSuffix: string;
   outputDirectory: string;
+  removeBackground?: boolean;
 }
 
 export interface QueueFile {

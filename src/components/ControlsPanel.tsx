@@ -45,12 +45,37 @@ export function ControlsPanel({
           }
           disabled={isProcessing}
         >
-          <option value="original">Keep original</option>
-          <option value="jpeg">JPEG</option>
+          <option value="original" disabled={options.removeBackground}>
+            Keep original
+          </option>
+          <option value="jpeg" disabled={options.removeBackground}>
+            JPEG
+          </option>
           <option value="png">PNG</option>
           <option value="webp">WebP</option>
           <option value="avif">AVIF</option>
         </select>
+      </label>
+
+      <label className="toggle-field">
+        <input
+          type="checkbox"
+          checked={options.removeBackground ?? false}
+          onChange={(event) =>
+            setOptions((current) => {
+              const removeBackground = event.target.checked;
+              // Removal needs alpha; coerce away from JPEG / "keep original".
+              const outputFormat =
+                removeBackground && (current.outputFormat === "jpeg" || current.outputFormat === "original")
+                  ? "png"
+                  : current.outputFormat;
+              return { ...current, removeBackground, outputFormat };
+            })
+          }
+          disabled={isProcessing}
+        />
+        <span>Remove background</span>
+        <small>Outputs transparent PNG or WebP. Slower than a plain compress.</small>
       </label>
 
       {options.outputFormat === "png" ? (

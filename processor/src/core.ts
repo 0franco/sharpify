@@ -14,6 +14,7 @@ export interface BatchOptions {
   metadata: "keep" | "strip";
   filenameSuffix: string;
   outputDirectory: string;
+  removeBackground?: boolean;
 }
 
 const EXTENSION_TO_FORMAT: Record<string, Exclude<OutputFormat, "original">> = {
@@ -31,6 +32,21 @@ export function resolveOutputFormat(inputPath: string, requested: OutputFormat):
 
   const extension = extname(inputPath).toLowerCase();
   return EXTENSION_TO_FORMAT[extension] ?? "jpeg";
+}
+
+// Background removal produces an alpha channel. JPEG cannot store alpha, so
+// transparency would be flattened to a solid fill. When removal is on, force a
+// transparency-capable format. This is the processor-side backstop for the UI
+// auto-force behavior.
+export function resolveBgSafeFormat(
+  format: Exclude<OutputFormat, "original">,
+  removeBackground: boolean
+): Exclude<OutputFormat, "original"> {
+  if (removeBackground && format === "jpeg") {
+    return "png";
+  }
+
+  return format;
 }
 
 export function normalizeSuffix(suffix: string): string {

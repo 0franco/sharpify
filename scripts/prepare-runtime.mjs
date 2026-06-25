@@ -33,3 +33,18 @@ for (const sourcePath of processorFiles) {
     recursive: statSync(sourcePath).isDirectory()
   });
 }
+
+// Background removal runs offline with @imgly/background-removal-node, whose wasm
+// + onnx model assets live in its dist/ directory. They are copied as part of
+// node_modules above, but the package is known to occasionally ship without the
+// models (imgly/background-removal-js#105). Fail loudly rather than ship a build
+// that silently falls back to the IMG.LY CDN and breaks the offline guarantee.
+const imglyDist = join(processorTargetDir, "node_modules", "@imgly", "background-removal-node", "dist");
+const imglyManifest = join(imglyDist, "resources.json");
+if (!existsSync(imglyManifest)) {
+  throw new Error(
+    `Background-removal model assets missing from bundle: ${imglyManifest}\n` +
+      "Run `npm install`, and if the package shipped without models fetch them from\n" +
+      "https://github.com/imgly/background-removal-js/tree/main/bundle/models"
+  );
+}

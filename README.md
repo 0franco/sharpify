@@ -72,6 +72,7 @@ Download the latest release from [GitHub Releases](https://github.com/0franco/sh
 
 - Drag and drop or select multiple image files
 - Batch-wide output controls for format, quality, resize, fit, metadata, and filename suffix
+- Background removal powered by a local AI model — fully offline, outputs transparent PNG or WebP
 - Local export to a user-chosen output folder
 - Per-file status and compression results
 - Cross-platform Tauri packaging scaffold for macOS, Windows, and Linux

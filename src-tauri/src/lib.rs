@@ -37,6 +37,8 @@ struct BatchOptions {
     metadata: String,
     filename_suffix: String,
     output_directory: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    remove_background: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
