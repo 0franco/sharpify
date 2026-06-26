@@ -1,6 +1,6 @@
 [package]
 name = "sharpify"
-version = "0.1.0"
+version = "0.1.5"
 description = "Sharpify desktop application"
 authors = ["Codex"]
 edition = "2021"
