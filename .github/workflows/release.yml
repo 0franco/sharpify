@@ -92,6 +92,8 @@ jobs:
             librsvg2-dev
 
       - run: npm ci
+        env:
+          npm_config_onnxruntime_node_install_cuda: "skip"
       # linuxdeploy is itself an AppImage and needs FUSE to self-extract, which
       # is unreliable on GitHub runners (fails fast with "failed to run
       # linuxdeploy"). APPIMAGE_EXTRACT_AND_RUN bypasses FUSE; --verbose surfaces

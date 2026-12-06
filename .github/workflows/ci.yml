@@ -22,6 +22,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+        env:
+          npm_config_onnxruntime_node_install_cuda: "skip"
       - run: npm run test
 
   package-macos:
