@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildOutputPath, normalizeSuffix, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent } from "./core.js";
+import { buildOutputPath, isHeicFile, normalizeSuffix, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent } from "./core.js";
 
 test("resolveOutputFormat keeps explicit format", () => {
   assert.equal(resolveOutputFormat("/tmp/example.png", "webp"), "webp");
@@ -9,6 +9,17 @@ test("resolveOutputFormat keeps explicit format", () => {
 test("resolveOutputFormat infers extension", () => {
   assert.equal(resolveOutputFormat("/tmp/example.avif", "original"), "avif");
   assert.equal(resolveOutputFormat("/tmp/example.bmp", "original"), "jpeg");
+  assert.equal(resolveOutputFormat("/tmp/IMG_5876.HEIC", "original"), "jpeg");
+  assert.equal(resolveOutputFormat("/tmp/photo.heif", "original"), "jpeg");
+});
+
+test("isHeicFile detects HEIC/HEIF extensions case-insensitively", () => {
+  assert.equal(isHeicFile("/tmp/IMG_5876.HEIC"), true);
+  assert.equal(isHeicFile("/tmp/photo.heic"), true);
+  assert.equal(isHeicFile("/tmp/photo.heif"), true);
+  assert.equal(isHeicFile("/tmp/camera.HIF"), true);
+  assert.equal(isHeicFile("/tmp/photo.avif"), false);
+  assert.equal(isHeicFile("/tmp/photo.jpg"), false);
 });
 
 test("resolveBgSafeFormat forces png for jpeg when removing background", () => {

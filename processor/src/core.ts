@@ -25,6 +25,12 @@ const EXTENSION_TO_FORMAT: Record<string, Exclude<OutputFormat, "original">> = {
   ".webp": "webp"
 };
 
+const HEIC_EXTENSIONS = new Set([".heic", ".heif", ".hif"]);
+
+export function isHeicFile(inputPath: string): boolean {
+  return HEIC_EXTENSIONS.has(extname(inputPath).toLowerCase());
+}
+
 export function resolveOutputFormat(inputPath: string, requested: OutputFormat): Exclude<OutputFormat, "original"> {
   if (requested !== "original") {
     return requested;

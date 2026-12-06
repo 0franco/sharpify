@@ -160,7 +160,7 @@ export function useBatchProcessor() {
       const selection = await openDialog({
         directory: false,
         multiple: true,
-        filters: [{ name: "Images", extensions: ["jpg", "jpeg", "png", "webp", "avif", "tiff", "gif"] }],
+        filters: [{ name: "Images", extensions: ["jpg", "jpeg", "png", "webp", "avif", "heic", "heif", "hif", "tiff", "gif"] }],
       });
 
       if (!selection) {

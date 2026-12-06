@@ -2,7 +2,8 @@ import { mkdir, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import process from "node:process";
 import sharp from "sharp";
-import { buildOutputPath, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent, type BatchOptions } from "./core.js";
+import { buildOutputPath, isHeicFile, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent, type BatchOptions } from "./core.js";
+import { decodeHeic, type DecodedHeic } from "./heic.js";
 import { imglyPublicPath } from "./imgly.js";
 
 interface BatchJobRequest {
@@ -43,10 +44,51 @@ function emit(event: ProgressEvent) {
   process.stdout.write(`${JSON.stringify(event)}\n`);
 }
 
-async function removeImageBackground(filePath: string): Promise<Buffer> {
+// `stdout` is strictly reserved for NDJSON progress events parsed by the Rust
+// shell (`parse_stdout`). Route any accidental `console.log` from dependencies
+// to `stderr` so stray output can never abort a batch.
+console.log = (...args: unknown[]) => {
+  console.error(...args);
+};
+
+async function removeImageBackground(source: string | Blob): Promise<Buffer> {
   const { removeBackground } = await import("@imgly/background-removal-node");
-  const blob = await removeBackground(filePath, { publicPath: imglyPublicPath() });
+  const blob = await removeBackground(source, { publicPath: imglyPublicPath() });
   return Buffer.from(await blob.arrayBuffer());
+}
+
+function sharpFromDecodedHeic(decoded: DecodedHeic): sharp.Sharp {
+  if (decoded.kind === "raw") {
+    return sharp(decoded.buffer, {
+      raw: {
+        width: decoded.width,
+        height: decoded.height,
+        channels: decoded.channels
+      }
+    });
+  }
+
+  return sharp(decoded.buffer, { animated: false, failOn: "warning" }).rotate();
+}
+
+async function createInitialPipeline(filePath: string, removeBg: boolean): Promise<sharp.Sharp> {
+  if (isHeicFile(filePath)) {
+    const decoded = await decodeHeic(filePath);
+    if (removeBg) {
+      // Background removal expects an upright encoded image (PNG/JPEG/WebP).
+      const orientedPng = await sharpFromDecodedHeic(decoded).png().toBuffer();
+      const bgRemoved = await removeImageBackground(
+        new Blob([new Uint8Array(orientedPng)], { type: "image/png" })
+      );
+      return sharp(bgRemoved, { animated: false, failOn: "warning" });
+    }
+    return sharpFromDecodedHeic(decoded);
+  }
+
+  // Background removal runs first and yields a PNG buffer with alpha; the rest of
+  // the pipeline (resize/metadata/format/quality) operates on that buffer.
+  const pipelineSource: string | Buffer = removeBg ? await removeImageBackground(filePath) : filePath;
+  return sharp(pipelineSource, { animated: false, failOn: "warning" });
 }
 
 async function processFile(filePath: string, options: BatchOptions, existingOutputs: Set<string>) {
@@ -59,13 +101,7 @@ async function processFile(filePath: string, options: BatchOptions, existingOutp
   const inputStat = await stat(filePath);
   const startedAt = Date.now();
 
-  // Background removal runs first and yields a PNG buffer with alpha; the rest of
-  // the pipeline (resize/metadata/format/quality) operates on that buffer.
-  const pipelineSource: string | Buffer = removeBg ? await removeImageBackground(filePath) : filePath;
-
-  const source = sharp(pipelineSource, { animated: false, failOn: "warning" });
-  const metadata = await source.metadata();
-  let pipeline = sharp(pipelineSource, { animated: false, failOn: "warning" });
+  let pipeline = await createInitialPipeline(filePath, removeBg);
 
   if (options.resize?.width || options.resize?.height) {
     pipeline = pipeline.resize({
@@ -118,8 +154,8 @@ async function processFile(filePath: string, options: BatchOptions, existingOutp
     savedBytes: Math.max(0, inputStat.size - outputStat.size),
     savedPercent: toSavedPercent(inputStat.size, outputStat.size),
     durationMs: Date.now() - startedAt,
-    width: info.width ?? metadata.width,
-    height: info.height ?? metadata.height
+    width: info.width,
+    height: info.height
   };
 }
 

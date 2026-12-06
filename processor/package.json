@@ -6,10 +6,11 @@
   "main": "dist/cli.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/core.test.js"
+    "test": "npm run build && node --test dist/*.test.js"
   },
   "dependencies": {
     "@imgly/background-removal-node": "^1.4.5",
+    "libheif-js": "^1.23.5",
     "node-addon-api": "^8.3.1",
     "node-gyp": "^12.3.0",
     "sharp": "^0.34.0"
