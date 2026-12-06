@@ -100,6 +100,13 @@ function pruneForeignNatives(dir) {
 
 pruneForeignNatives(join(processorTargetDir, "node_modules"));
 
+// TypeScript 7 ships a ~25MB native compiler binary under @typescript/ that is
+// a dev-only tool (never used at runtime) and adds an extra native executable
+// to the app bundle and Linux AppImage ldd scan. Strip it from the runtime copy.
+for (const devPkg of ["@typescript", "typescript"]) {
+  rmSync(join(processorTargetDir, "node_modules", devPkg), { force: true, recursive: true });
+}
+
 // Background removal runs offline with @imgly/background-removal-node, whose wasm
 // + onnx model assets live in its dist/ directory. They are copied as part of
 // node_modules above, but the package is known to occasionally ship without the

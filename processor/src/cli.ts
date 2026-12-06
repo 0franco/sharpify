@@ -1,7 +1,7 @@
 import { mkdir, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import process from "node:process";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { buildOutputPath, isHeicFile, resolveBgSafeFormat, resolveOutputFormat, toSavedPercent, type BatchOptions } from "./core.js";
 import { decodeHeic, type DecodedHeic } from "./heic.js";
 import { imglyPublicPath } from "./imgly.js";
@@ -57,7 +57,7 @@ async function removeImageBackground(source: string | Blob): Promise<Buffer> {
   return Buffer.from(await blob.arrayBuffer());
 }
 
-function sharpFromDecodedHeic(decoded: DecodedHeic): sharp.Sharp {
+function sharpFromDecodedHeic(decoded: DecodedHeic): Sharp {
   if (decoded.kind === "raw") {
     return sharp(decoded.buffer, {
       raw: {
@@ -71,7 +71,7 @@ function sharpFromDecodedHeic(decoded: DecodedHeic): sharp.Sharp {
   return sharp(decoded.buffer, { animated: false, failOn: "warning" }).rotate();
 }
 
-async function createInitialPipeline(filePath: string, removeBg: boolean): Promise<sharp.Sharp> {
+async function createInitialPipeline(filePath: string, removeBg: boolean): Promise<Sharp> {
   if (isHeicFile(filePath)) {
     const decoded = await decodeHeic(filePath);
     if (removeBg) {
